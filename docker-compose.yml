@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  fintech-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fintech-ledger-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=fintech-db;Port=5432;Database=fintech_ledger;Username=ledger_user;Password=ledger_secure_password
+      - EnableSwagger=true
+    depends_on:
+      fintech-db:
+        condition: service_healthy
+    networks:
+      - ledger-network
+
+  fintech-db:
+    image: postgres:16-alpine
+    container_name: fintech-ledger-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ledger_user
+      POSTGRES_PASSWORD: ledger_secure_password
+      POSTGRES_DB: fintech_ledger
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger_user -d fintech_ledger"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ledger-network
+
+volumes:
+  pgdata:
+
+networks:
+  ledger-network:
+    driver: bridge

@@ -1,0 +1,29 @@
+name: .NET 8 CI Pipeline - Build & xUnit Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET 8 SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Restore Dependencies
+      run: dotnet restore FintechLedger.sln
+
+    - name: Build Solution
+      run: dotnet build FintechLedger.sln --no-restore --configuration Release
+
+    - name: Execute xUnit Test Suite
+      run: dotnet test FintechLedger.sln --no-build --configuration Release --verbosity normal --collect:"XPlat Code Coverage"
